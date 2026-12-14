@@ -25,6 +25,7 @@
   PcdLib
   UefiBootServicesTableLib
   TimerLib
+  CacheMaintenanceLib
   ArmLib
 
 [Protocols]

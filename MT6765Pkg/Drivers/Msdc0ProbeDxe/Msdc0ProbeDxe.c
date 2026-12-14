@@ -1278,6 +1278,35 @@ STATIC EFI_MMC_HOST_PROTOCOL mMsdcHost = {
   MsdcIsMultiBlock
 };
 
+// Leave card selection, clock, bus width and sampling delays intact.
+// The OS supplies new descriptors after reclaiming EfiBootServicesData.
+STATIC VOID EFIAPI MsdcExitBootServices (IN EFI_EVENT Event, IN VOID *Context)
+{
+  (VOID)Event;
+  (VOID)Context;
+  MsdcWrite (MSDC_INTEN, 0);
+  // Allow a completed synchronous transfer to drain before forcing STOP.
+  if (EFI_ERROR (MsdcWaitMask (MSDC_DMA_CFG, MSDC_DMA_CFG_STS, FALSE, 20000))) {
+    MsdcStopDma ();
+    if ((MsdcRead (MSDC_DMA_CFG) & MSDC_DMA_CFG_STS) != 0) {
+      // Only on a wedged engine, stop bus mastering before memory is reused.
+      MsdcWrite (MSDC_CFG, MsdcRead (MSDC_CFG) | MSDC_CFG_RST);
+      if (EFI_ERROR (MsdcWaitMask (MSDC_CFG, MSDC_CFG_RST, FALSE, 10000)) ||
+          EFI_ERROR (MsdcWaitMask (MSDC_DMA_CFG, MSDC_DMA_CFG_STS, FALSE, 20000))) {
+        DEBUG ((DEBUG_ERROR, "MSDC0: DMA not quiescent at ExitBootServices\n"));
+        return;
+      }
+      MsdcWrite (MSDC_INTEN, 0);
+    }
+  }
+
+  MsdcWrite (MSDC_DMA_CTRL, MsdcRead (MSDC_DMA_CTRL) &
+             ~(MSDC_DMA_CTRL_START | MSDC_DMA_CTRL_STOP));
+  MsdcWrite (MSDC_DMA_SA_HIGH, 0);
+  MsdcWrite (MSDC_DMA_SA, 0);
+  MsdcW1c (MsdcRead (MSDC_INT));
+}
+
 EFI_STATUS EFIAPI Msdc0EntryPoint (
   IN EFI_HANDLE        ImageHandle,
   IN EFI_SYSTEM_TABLE  *SystemTable
@@ -1285,6 +1314,7 @@ EFI_STATUS EFIAPI Msdc0EntryPoint (
 {
   EFI_STATUS            Status;
   EFI_HANDLE            Handle = NULL;
+  EFI_EVENT             ExitEvent;
   EFI_PHYSICAL_ADDRESS  Addr;
   UINTN                 Pages;
 
@@ -1338,5 +1368,16 @@ EFI_STATUS EFIAPI Msdc0EntryPoint (
   DEBUG ((DEBUG_INFO, "MSDC0: init done, desc=%08x bounce=%08x blocks=%u\n",
     (UINT32)mDescPhys, (UINT32)mBouncePhys, mBounceBlocks));
 
-  return gBS->InstallMultipleProtocolInterfaces (&Handle, &gEmbeddedMmcHostProtocolGuid, &mMsdcHost, NULL);
+  Status = gBS->CreateEvent (EVT_SIGNAL_EXIT_BOOT_SERVICES, TPL_NOTIFY,
+                             MsdcExitBootServices, NULL, &ExitEvent);
+  if (!EFI_ERROR (Status)) {
+    Status = gBS->InstallMultipleProtocolInterfaces (&Handle, &gEmbeddedMmcHostProtocolGuid, &mMsdcHost, NULL);
+    if (!EFI_ERROR (Status)) {
+      return Status;
+    }
+    gBS->CloseEvent (ExitEvent);
+  }
+  gBS->FreePages (mBouncePhys, Pages);
+  gBS->FreePages (mDescPhys, 1);
+  return Status;
 }

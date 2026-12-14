@@ -342,7 +342,7 @@ Returns:
   }
 
   if (ntfs_boot_sector_is_ntfs(&NtfsBs) == FALSE) {
-	  DEBUG ((EFI_D_INIT, "NtfsOpenDevice: ntfs_boot_sector_is_ntfs FALSE\n", Status));
+	 //  DEBUG ((EFI_D_INIT, "NtfsOpenDevice: ntfs_boot_sector_is_ntfs FALSE\n", Status));
 	  //gST->ConOut->OutputString(gST->ConOut, L"NtfsOpenDevice: ntfs_boot_sector_is_ntfs FALSE\n\n");
 	  return EFI_UNSUPPORTED;
   }

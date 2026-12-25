@@ -5,6 +5,7 @@ It can boot image from *`\EFI\BOOT\BOOTAA64.efi`* in a FAT partiton(FAT32 tested
 GRUB booting tested, booting Image function partially works with `console=tty0 earlycon=simplefb,0x7ec50000 video=simplefb:on clk_ignore_unused pd_ignore_unused regulator_ignore_unused maxcpus=1 nosmp nokaslr panic=10` params only, because of broken interrupts<br>
 TODO: test the linux witta new fixes<br>
 tiny11 aa64 installer booted, win 10 too, need to port touch panel driver from nabu &| fix sysirq
+WoA tested, works badly, needs another project branch
 
 ## TODO:
 - **~~MSDC0~~, MSDC1, ~~Block IO~~**; <br>
@@ -32,10 +33,11 @@ tiny11 aa64 installer booted, win 10 too, need to port touch panel driver from n
 | SDMMC |  Not Tested | MSDC1?... idk |
 | SPI |  Broken | SPI code/driver is missing. |
 | I2C |  Broken | Same as a SPI. |
-| Touchscreen | Broken | There are no NT36xxx/FT8006S driver right now. |
+| Touchscreen | Broken | Does not needed in UEFI phase(i guess) |
 | BDS | Works | `BdsDxe` works smoothly. |
 | UEFI Shell | Works | Boots into UEFI shell. |
 | GPIO | Broken | Driver is missing. |
+| NTFS | Partially | NtfsDxe works, but probably causes mem leaks; reading works, booting not |
 | WDT | Works | WDT is turned off right now. |
 | SMBIOS | Works | SMBIOS tables succesful creating, fixed for the current device |
 | GIC/INTS | Broken | Probably works, EDKII GIC driver is on the enforced GICv2 mode |
@@ -83,16 +85,22 @@ EMAIL: [emilermekov@national.shitposting.agency](mailto:emilermekov@national.shi
 
 
 ## Some useful info
-
-Panels:<br>
-
-|TDDI|Panel|
+Panels: <br>
+|TDDI/Controller|Panel|
 |--------------|--------------|
 |FT8006S rev. AB/AC|BOE + Helitai|
+|FT8006S rev. AA (focaltech_aa_ts_fw_helitai.bin)
 |ICNL9911C|BOE + Tianma/XinLi|
+|ICNL9911C (chipone-tddi-tianma.bin)|Tianma|
+|ICNL9911C (chipone-tddi-truly.bin)|Truly|
 |NT36525B|BOE + Tianma/XinLi|
+|NT36525B (novatek_ts_ebbg_fw/mp)|EBBG|
+|NT36525B (novatek_ts_hlt_fw/mp)|Helitai|
+|NT36525B (novatek_ts_djn_fw/mp)|DJN|
+|NT36525B (novatek_ts_truly_fw/mp)|Truly|
 |ILI9882N|XinLi|
-
+|Himax HX Series|Unknown|
+|GT1151 (gt1151_default_firmware2.img)|?????|
 
 Address list:
 |Name|Address|
